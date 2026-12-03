@@ -37,7 +37,7 @@ public class TieBreakingDijkstraTest {
   }
 
   @Test
-  public void tieIsBrokenByTheTieBreakingDijkstra() {
+  public void tieIsBrokenByTheFewestEdges() {
     // The paths 0, 1, 2, 3 and 0, 4, 3 both cost 4.
     List<Integer> path = TieBreakingDijkstra.search(tiedGraph(1), 0, 3);
     assertEquals(3, path.size());
@@ -55,6 +55,19 @@ public class TieBreakingDijkstraTest {
     // With the edge 4 -> 3 at 2, the path through 4 costs 5, more than 4.
     List<Integer> path = TieBreakingDijkstra.search(tiedGraph(2), 0, 3);
     assertEquals(4, path.size());
+  }
+
+  @Test
+  public void laterTieWithMoreEdgesKeepsThePath() {
+    // 3 first gets the distance 4 from 0 with one edge. The path 0, 1, 2, 3
+    // ties it later with three edges, so the path stays 0, 3.
+    Graph<Integer> graph = vertices(4);
+    graph.addEdge(0, 3, 4.0);
+    graph.addEdge(0, 1, 1.0);
+    graph.addEdge(1, 2, 1.0);
+    graph.addEdge(2, 3, 2.0);
+    List<Integer> path = TieBreakingDijkstra.search(graph, 0, 3);
+    assertEquals(2, path.size());
   }
 
   @Test
@@ -112,13 +125,14 @@ public class TieBreakingDijkstraTest {
   public void stopsAtATargetEqualToTheOneInTheGraph() {
     // Java reuses one Integer object for each value from -128 to 127. These
     // vertices are above that range, so the target given to search is equal
-    // to the vertex in the graph but is a different object.
-    Graph<Integer> graph = new AdjacencyListGraph<>();
+    // to the vertex in the graph but is a different object. The search must
+    // still stop when it settles 1001, so it asks only 1000 for its neighbors.
+    CountingGraph graph = new CountingGraph();
     graph.addVertex(1000);
     graph.addVertex(1001);
     graph.addEdge(1000, 1001, 1.0);
-    List<Integer> path = TieBreakingDijkstra.search(graph, 1000, 1001);
-    assertEquals(2, path.size());
+    TieBreakingDijkstra.search(graph, 1000, 1001);
+    assertEquals(1, graph.neighborCalls);
   }
 
   // The graph of Example 1 on the problem page, with the given weight on the
